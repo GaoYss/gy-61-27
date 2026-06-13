@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AccessDevice, AlarmEvent, DoorOpenLog, VisitorPass
+from .models import AccessDevice, AlarmEvent, DoorOpenLog, VisitorNotification, VisitorPass
 
 
 @admin.register(AccessDevice)
@@ -29,3 +29,11 @@ class DoorOpenLogAdmin(admin.ModelAdmin):
     list_display = ("device", "opener_name", "opener_type", "credential_method", "result", "opened_at")
     search_fields = ("opener_name", "failure_reason")
     list_filter = ("result", "opener_type", "credential_method", "device")
+
+
+@admin.register(VisitorNotification)
+class VisitorNotificationAdmin(admin.ModelAdmin):
+    list_display = ("title", "recipient", "status", "created_at", "read_at")
+    search_fields = ("title", "message", "recipient")
+    list_filter = ("status", "notification_type")
+    readonly_fields = ("created_at", "read_at")

@@ -9,8 +9,8 @@ export function formatDateTime(value) {
 }
 
 export function statusClass(value) {
-  if (["online", "approved", "success", "resolved"].includes(value)) return "success";
-  if (["open", "high", "denied", "offline", "rejected"].includes(value)) return "danger";
+  if (["online", "approved", "success", "resolved", "read"].includes(value)) return "success";
+  if (["open", "high", "denied", "offline", "rejected", "unread"].includes(value)) return "danger";
   if (["processing", "pending", "maintenance", "medium"].includes(value)) return "warning";
   return "neutral";
 }

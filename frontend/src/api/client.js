@@ -34,4 +34,10 @@ export const accessApi = {
     const query = params.toString();
     return request(`/door-logs/${query ? `?${query}` : ""}`).then(unwrapList);
   },
+  notifications: (status = "") =>
+    request(`/notifications/${status ? `?status=${status}` : ""}`).then(unwrapList),
+  markNotificationRead: (id) =>
+    request(`/notifications/${id}/mark_read/`, { method: "POST" }),
+  markAllNotificationsRead: () =>
+    request("/notifications/mark_all_read/", { method: "POST" }),
 };

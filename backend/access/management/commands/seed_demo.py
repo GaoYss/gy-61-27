@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from access.models import AccessDevice, AlarmEvent, DoorOpenLog, VisitorPass
+from access.models import AccessDevice, AlarmEvent, DoorOpenLog, VisitorNotification, VisitorPass
 
 
 class Command(BaseCommand):
@@ -95,8 +95,9 @@ class Command(BaseCommand):
             (garage_gate, None, "未知人员", DoorOpenLog.OpenerType.VISITOR, DoorOpenLog.CredentialMethod.QRCODE, DoorOpenLog.Result.DENIED, now - timedelta(minutes=9), "访客二维码已过期"),
             (garage_gate, None, "物业管理员", DoorOpenLog.OpenerType.ADMIN, DoorOpenLog.CredentialMethod.REMOTE, DoorOpenLog.Result.SUCCESS, now - timedelta(minutes=4), ""),
         ]
+        created_logs = []
         for device, pass_obj, name, opener_type, method, result, opened_at, reason in log_rows:
-            DoorOpenLog.objects.update_or_create(
+            log, _ = DoorOpenLog.objects.update_or_create(
                 device=device,
                 opener_name=name,
                 opened_at=opened_at,
@@ -108,5 +109,28 @@ class Command(BaseCommand):
                     "failure_reason": reason,
                 },
             )
+            created_logs.append(log)
+
+        for log in created_logs:
+            if (
+                log.opener_type == DoorOpenLog.OpenerType.VISITOR
+                and log.result == DoorOpenLog.Result.SUCCESS
+                and log.visitor_pass
+            ):
+                VisitorNotification.objects.get_or_create(
+                    door_log=log,
+                    defaults={
+                        "visitor_pass": log.visitor_pass,
+                        "notification_type": VisitorNotification.NotificationType.VISITOR_ARRIVAL,
+                        "title": f"访客 {log.visitor_pass.visitor_name} 已到访",
+                        "message": (
+                            f"访客 {log.visitor_pass.visitor_name} 已通过「{log.device.name}」成功开门，"
+                            f"拜访事由：{log.visitor_pass.reason}。"
+                        ),
+                        "status": VisitorNotification.Status.UNREAD,
+                        "recipient": log.visitor_pass.host_name,
+                        "created_at": log.opened_at,
+                    },
+                )
 
         self.stdout.write(self.style.SUCCESS("Demo data seeded."))

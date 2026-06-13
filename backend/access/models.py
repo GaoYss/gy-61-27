@@ -113,3 +113,33 @@ class DoorOpenLog(models.Model):
 
     def __str__(self):
         return f"{self.opener_name} {self.get_result_display()} {self.opened_at:%Y-%m-%d %H:%M}"
+
+
+class VisitorNotification(models.Model):
+    class NotificationType(models.TextChoices):
+        VISITOR_ARRIVAL = "visitor_arrival", "访客到访"
+
+    class Status(models.TextChoices):
+        UNREAD = "unread", "未读"
+        READ = "read", "已读"
+
+    visitor_pass = models.ForeignKey(VisitorPass, on_delete=models.CASCADE, related_name="notifications")
+    door_log = models.ForeignKey(DoorOpenLog, on_delete=models.CASCADE, related_name="notifications")
+    notification_type = models.CharField(max_length=30, choices=NotificationType.choices, default=NotificationType.VISITOR_ARRIVAL)
+    title = models.CharField(max_length=120)
+    message = models.TextField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.UNREAD)
+    recipient = models.CharField(max_length=60)
+    created_at = models.DateTimeField(default=timezone.now)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.title} -> {self.recipient}"
+
+    def mark_as_read(self):
+        self.status = self.Status.READ
+        self.read_at = timezone.now()
+        self.save(update_fields=["status", "read_at"])

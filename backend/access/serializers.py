@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import AccessDevice, AlarmEvent, DoorOpenLog, VisitorPass
+from .models import AccessDevice, AlarmEvent, DoorOpenLog, VisitorNotification, VisitorPass
 
 
 class AccessDeviceSerializer(serializers.ModelSerializer):
@@ -39,4 +39,18 @@ class DoorOpenLogSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = DoorOpenLog
+        fields = "__all__"
+
+
+class VisitorNotificationSerializer(serializers.ModelSerializer):
+    device_name = serializers.CharField(source="door_log.device.name", read_only=True)
+    device_location = serializers.CharField(source="door_log.device.location", read_only=True)
+    visitor_name = serializers.CharField(source="visitor_pass.visitor_name", read_only=True)
+    visitor_phone = serializers.CharField(source="visitor_pass.phone", read_only=True)
+    visit_reason = serializers.CharField(source="visitor_pass.reason", read_only=True)
+    notification_type_display = serializers.CharField(source="get_notification_type_display", read_only=True)
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = VisitorNotification
         fields = "__all__"

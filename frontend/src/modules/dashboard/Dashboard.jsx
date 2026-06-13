@@ -25,6 +25,7 @@ export function Dashboard({ data }) {
         <MetricCard label="门禁设备" value={data.stats.devices_total} tone="blue" />
         <MetricCard label="在线设备" value={data.stats.devices_online} tone="green" />
         <MetricCard label="待审批访客" value={data.stats.visitors_pending} tone="amber" />
+        <MetricCard label="未读到访通知" value={data.stats.unread_notifications || 0} tone="purple" />
         <MetricCard label="未处理告警" value={data.stats.open_alarms} tone="red" />
         <MetricCard label="今日成功开门" value={data.stats.today_success_logs} tone="teal" />
       </div>

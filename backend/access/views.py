@@ -1,11 +1,18 @@
 from django.db.models import Count, Q
 from django.utils import timezone
-from rest_framework import filters, viewsets
+from rest_framework import filters, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import AccessDevice, AlarmEvent, DoorOpenLog, VisitorPass
-from .serializers import AccessDeviceSerializer, AlarmEventSerializer, DoorOpenLogSerializer, VisitorPassSerializer
+from .models import AccessDevice, AlarmEvent, DoorOpenLog, VisitorNotification, VisitorPass
+from .serializers import (
+    AccessDeviceSerializer,
+    AlarmEventSerializer,
+    DoorOpenLogSerializer,
+    VisitorNotificationSerializer,
+    VisitorPassSerializer,
+)
 
 
 class DeviceViewSet(viewsets.ModelViewSet):
@@ -71,6 +78,34 @@ class DoorLogViewSet(viewsets.ModelViewSet):
         return queryset
 
 
+class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = VisitorNotificationSerializer
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["title", "message", "recipient", "visitor_pass__visitor_name"]
+    ordering_fields = ["created_at", "status"]
+
+    def get_queryset(self):
+        queryset = VisitorNotification.objects.select_related("visitor_pass", "door_log", "door_log__device")
+        status_value = self.request.query_params.get("status")
+        if status_value:
+            queryset = queryset.filter(status=status_value)
+        return queryset
+
+    @action(detail=True, methods=["post"])
+    def mark_read(self, request, pk=None):
+        notification = self.get_object()
+        notification.mark_as_read()
+        return Response(VisitorNotificationSerializer(notification).data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def mark_all_read(self, request):
+        updated = VisitorNotification.objects.filter(status=VisitorNotification.Status.UNREAD).update(
+            status=VisitorNotification.Status.READ,
+            read_at=timezone.now(),
+        )
+        return Response({"updated": updated}, status=status.HTTP_200_OK)
+
+
 class StatsView(APIView):
     def get(self, request):
         today = timezone.localdate()
@@ -83,6 +118,9 @@ class StatsView(APIView):
                 "today_success_logs": DoorOpenLog.objects.filter(
                     result=DoorOpenLog.Result.SUCCESS,
                     opened_at__date=today,
+                ).count(),
+                "unread_notifications": VisitorNotification.objects.filter(
+                    status=VisitorNotification.Status.UNREAD
                 ).count(),
                 "logs_by_method": list(
                     DoorOpenLog.objects.values("credential_method").annotate(count=Count("id")).order_by("credential_method")
